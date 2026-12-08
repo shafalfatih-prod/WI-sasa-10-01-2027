@@ -1,0 +1,119 @@
+/* style adab */
+.adab-scene {
+  perspective: 1000px;
+  width: 100%;
+}
+
+.adab-card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.adab-card-inner {
+  position: relative;
+  width: 100%;
+  height: 0;
+  padding-bottom: 100%; /* Mengunci rasio 1:1 secara absolut di semua layar */
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.adab-card.is-flipped .adab-card-inner {
+  transform: rotateY(180deg);
+}
+
+.adab-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-sizing: border-box;
+}
+
+.adab-face-front {
+  z-index: 2;
+}
+
+.adab-face-back {
+  z-index: 1;
+  transform: rotateY(180deg);
+  background-image: var(--puzzle-img);
+  background-size: 200% 300%;
+  background-repeat: no-repeat;
+}
+
+.puzzle-pos-1 {
+  background-position: 0% 0%;
+}
+.puzzle-pos-2 {
+  background-position: 100% 0%;
+}
+.puzzle-pos-3 {
+  background-position: 0% 50%;
+}
+.puzzle-pos-4 {
+  background-position: 100% 50%;
+}
+.puzzle-pos-5 {
+  background-position: 0% 100%;
+}
+.puzzle-pos-6 {
+  background-position: 100% 100%;
+}
+
+/* style footer */
+@keyframes gentleWaveLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes gentleWaveRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes boatFloat {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1deg);
+  }
+}
+
+.animate-wave-slow {
+  display: flex;
+  width: 200%;
+  animation: gentleWaveLeft 18s linear infinite;
+  will-change: transform;
+}
+
+.animate-wave-slower {
+  display: flex;
+  width: 200%;
+  animation: gentleWaveRight 26s linear infinite;
+  will-change: transform;
+}
+
+.animate-boat-float {
+  animation: boatFloat 4.5s ease-in-out infinite;
+  will-change: transform;
+}
