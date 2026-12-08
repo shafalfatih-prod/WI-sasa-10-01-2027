@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin RSVP — Sami & Salwa</title>
+
+  <!-- Google Fonts (Senada dengan halaman undangan utama) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS v4 CDN + Custom Theme -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-serif: "Cormorant Garamond", serif;
+      --font-sans: "Plus Jakarta Sans", sans-serif;
+
+      --color-cream: #eae3d9;
+      --color-sand: #d5c8b8;
+      --color-espresso: #4a3728;
+    }
+  </style>
+
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-cream text-espresso font-sans antialiased min-h-screen pb-14 selection:bg-espresso selection:text-cream">
+
+  <!-- LOGIN BOX -->
+  <div id="login-box" class="max-w-sm mx-auto px-5 pt-24">
+    <div class="rounded-3xl bg-sand/30 border border-espresso/15 p-7 shadow-sm text-center">
+      <span class="text-[11px] uppercase tracking-[0.25em] text-espresso/65 block">
+        Sami &amp; Salwa
+      </span>
+      <h2 class="font-serif italic text-3xl font-semibold text-espresso mt-1">
+        Admin RSVP
+      </h2>
+      <p class="text-xs leading-relaxed text-espresso/75 mt-1.5">
+        Masukkan PIN Admin untuk mengelola daftar tamu &amp; ucapan.
+      </p>
+
+      <form id="login-form" class="mt-5 flex flex-col gap-3 text-left">
+        <input
+          type="password"
+          id="pin-input"
+          placeholder="Masukkan PIN..."
+          required
+          class="w-full px-4 py-3 rounded-xl bg-cream/85 border border-espresso/20 text-sm text-espresso placeholder:text-espresso/40 focus:outline-none focus:border-espresso transition"
+        />
+        <button
+          type="submit"
+          class="w-full bg-espresso text-cream hover:bg-espresso/90 active:scale-95 transition-all duration-200 py-3 rounded-full text-xs font-medium tracking-wider uppercase shadow-sm cursor-pointer"
+        >
+          Masuk Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD ADMIN -->
+  <div id="admin-panel" class="hidden max-w-5xl mx-auto px-4 sm:px-6 pt-7">
+    <!-- HEADER -->
+    <div class="flex items-center justify-between pb-5 mb-6 border-b border-espresso/15">
+      <div>
+        <span class="text-[10px] uppercase tracking-[0.25em] text-espresso/65 block">
+          RSVP &amp; Wishes Dashboard
+        </span>
+        <h1 class="font-serif italic text-2xl sm:text-3xl font-semibold text-espresso mt-0.5">
+          Kelola Tamu Undangan
+        </h1>
+      </div>
+      <button
+        type="button"
+        onclick="logout()"
+        class="px-4 py-2 rounded-full text-xs font-medium tracking-wider uppercase bg-sand/40 hover:bg-sand/70 text-espresso border border-espresso/20 transition cursor-pointer"
+      >
+        Keluar
+      </button>
+    </div>
+
+    <!-- STATISTIK RINGKAS -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div class="p-4 rounded-2xl bg-sand/30 border border-espresso/15">
+        <span class="text-[11px] uppercase tracking-wider text-espresso/65 block">Total Tamu</span>
+        <strong id="stat-total" class="font-serif text-3xl font-bold text-espresso mt-0.5 block">0</strong>
+      </div>
+      <div class="p-4 rounded-2xl bg-sand/30 border border-espresso/15">
+        <span class="text-[11px] uppercase tracking-wider text-espresso/65 block">Hadir</span>
+        <strong id="stat-hadir" class="font-serif text-3xl font-bold text-espresso mt-0.5 block">0</strong>
+      </div>
+      <div class="p-4 rounded-2xl bg-sand/30 border border-espresso/15">
+        <span class="text-[11px] uppercase tracking-wider text-espresso/65 block">Tidak Hadir</span>
+        <strong id="stat-tidak" class="font-serif text-3xl font-bold text-espresso/80 mt-0.5 block">0</strong>
+      </div>
+      <div class="p-4 rounded-2xl bg-sand/30 border border-espresso/15">
+        <span class="text-[11px] uppercase tracking-wider text-espresso/65 block">Belum Isi</span>
+        <strong id="stat-belum" class="font-serif text-3xl font-bold text-espresso/60 mt-0.5 block">0</strong>
+      </div>
+    </div>
+
+    <!-- FORM TAMBAH TAMU & TEMPLATE WA -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+      <!-- TAMBAH TAMU -->
+      <div class="rounded-3xl bg-sand/30 border border-espresso/15 p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.2em] text-espresso/60 block">Registrasi Tamu</span>
+          <h2 class="font-serif italic text-2xl font-semibold text-espresso mt-0.5">Tambah Tamu Baru</h2>
+
+          <form id="create-form" class="mt-4 flex flex-col gap-3">
+            <input
+              type="text"
+              id="new-nama"
+              placeholder="Nama tamu (cth: Bpk. Ahmad & Keluarga)"
+              required
+              class="w-full px-4 py-2.5 rounded-xl bg-cream/85 border border-espresso/20 text-sm text-espresso placeholder:text-espresso/40 focus:outline-none focus:border-espresso transition"
+            />
+            <button
+              type="submit"
+              id="btn-create"
+              class="w-full bg-espresso text-cream hover:bg-espresso/90 active:scale-95 transition-all duration-200 py-3 rounded-full text-xs font-medium tracking-wider uppercase shadow-sm cursor-pointer disabled:opacity-50"
+            >
+              + Tambah &amp; Generate ID
+            </button>
+          </form>
+        </div>
+
+        <p class="text-[11px] text-espresso/65 mt-4 pt-3 border-t border-espresso/10 break-all">
+          Domain aktif: <strong id="display-domain" class="font-semibold text-espresso"></strong>
+        </p>
+      </div>
+
+      <!-- PENGATURAN TEMPLATE WA -->
+      <details class="rounded-3xl bg-sand/30 border border-espresso/15 p-5 sm:p-6 group" open>
+        <summary class="flex items-center justify-between cursor-pointer list-none">
+          <div>
+            <span class="text-[10px] uppercase tracking-[0.2em] text-espresso/60 block">Pesan Undangan</span>
+            <h2 class="font-serif italic text-2xl font-semibold text-espresso mt-0.5">Template Copy Teks WA</h2>
+          </div>
+          <span class="text-[11px] uppercase tracking-wider text-espresso/65 group-open:hidden">Buka</span>
+        </summary>
+
+        <div class="mt-3.5">
+          <textarea
+            id="wa-template"
+            rows="5"
+            placeholder="Memuat template dari database..."
+            class="w-full p-3 rounded-xl bg-cream/85 border border-espresso/20 text-xs leading-relaxed text-espresso focus:outline-none focus:border-espresso transition resize-y"
+          ></textarea>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5">
+            <p class="text-[11px] text-espresso/70">
+              Gunakan <code class="bg-cream/90 border border-espresso/15 px-1.5 py-0.5 rounded">{nama}</code> &amp;
+              <code class="bg-cream/90 border border-espresso/15 px-1.5 py-0.5 rounded">{link}</code>
+            </p>
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onclick="resetTemplate()"
+                class="px-3.5 py-2 rounded-full text-[11px] font-medium tracking-wider uppercase bg-cream/80 hover:bg-cream text-espresso border border-espresso/20 transition cursor-pointer"
+              >
+                Reset
+              </button>
+              <button
+                type="button"
+                id="btn-save-template"
+                onclick="saveTemplateToDB()"
+                class="px-4 py-2 rounded-full text-[11px] font-medium tracking-wider uppercase bg-espresso hover:bg-espresso/90 text-cream transition cursor-pointer disabled:opacity-50"
+              >
+                Simpan Template
+              </button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <!-- FILTER, EXPORT EXCEL & PENCARIAN -->
+    <div class="rounded-3xl bg-sand/30 border border-espresso/15 p-5 mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3.5">
+        <h2 class="font-serif italic text-2xl font-semibold text-espresso">
+          Daftar Tamu (<span id="count-tamu">0</span>)
+        </h2>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="exportToExcel()"
+            class="px-4 py-2 rounded-full text-[11px] font-medium tracking-wider uppercase bg-espresso text-cream hover:bg-espresso/90 transition cursor-pointer"
+          >
+            Export Excel
+          </button>
+          <button
+            type="button"
+            onclick="loadGuests()"
+            class="px-3.5 py-2 rounded-full text-[11px] font-medium tracking-wider uppercase bg-cream/85 hover:bg-cream text-espresso border border-espresso/20 transition cursor-pointer"
+          >
+            ↻ Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Cari nama atau ID tamu..."
+          oninput="renderCards()"
+          class="w-full px-4 py-2.5 rounded-xl bg-cream/85 border border-espresso/20 text-sm text-espresso placeholder:text-espresso/40 focus:outline-none focus:border-espresso transition"
+        />
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <select
+            id="filter-status"
+            onchange="renderCards()"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-cream/85 border border-espresso/20 text-xs sm:text-sm text-espresso focus:outline-none focus:border-espresso transition"
+          >
+            <option value="all">Semua Status</option>
+            <option value="aktif" selected>Aktif Saja</option>
+            <option value="hidden">Hidden</option>
+          </select>
+
+          <select
+            id="filter-kehadiran"
+            onchange="renderCards()"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-cream/85 border border-espresso/20 text-xs sm:text-sm text-espresso focus:outline-none focus:border-espresso transition"
+          >
+            <option value="all">Semua Kehadiran</option>
+            <option value="Hadir">Hadir</option>
+            <option value="Tidak Hadir">Tidak Hadir</option>
+            <option value="Masih Ragu">Masih Ragu</option>
+            <option value="belum">Belum Isi</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOADING & EMPTY STATE -->
+    <div id="table-loading" class="text-center py-12 text-xs text-espresso/70">
+      Memuat data tamu...
+    </div>
+    <div id="empty-state" class="hidden text-center py-12 rounded-3xl bg-sand/20 border border-espresso/15 text-xs text-espresso/75">
+      Tidak ada tamu yang cocok dengan filter pencarian.
+    </div>
+
+    <!-- CONTAINER DAFTAR CARD TAMU -->
+    <div id="guest-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </div>
+
+  <!-- MODAL EDIT TAMU -->
+  <div
+    id="edit-modal"
+    class="hidden fixed inset-0 bg-espresso/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 z-50"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-cream w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-espresso/20 p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3.5 border-b border-espresso/15">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.2em] text-espresso/60 block">
+            ID: <span id="edit-id-label" class="font-mono font-semibold text-espresso"></span>
+          </span>
+          <h3 class="font-serif italic text-2xl font-semibold text-espresso">
+            Edit Data Tamu
+          </h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeEditModal()"
+          class="w-8 h-8 rounded-full bg-sand/50 hover:bg-sand text-espresso flex items-center justify-center text-lg leading-none transition cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+
+      <form id="edit-form" class="mt-4 flex flex-col gap-3.5">
+        <input type="hidden" id="edit-id">
+
+        <div class="flex flex-col gap-1.5">
+          <label for="edit-nama" class="text-xs font-medium text-espresso/90">Nama Tamu</label>
+          <input
+            type="text"
+            id="edit-nama"
+            required
+            class="w-full px-4 py-2.5 rounded-xl bg-sand/25 border border-espresso/20 text-sm text-espresso focus:outline-none focus:border-espresso transition"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="edit-kehadiran" class="text-xs font-medium text-espresso/90">Kehadiran</label>
+          <select
+            id="edit-kehadiran"
+            class="w-full px-4 py-2.5 rounded-xl bg-sand/25 border border-espresso/20 text-sm text-espresso focus:outline-none focus:border-espresso transition"
+          >
+            <option value="">(Belum mengisi)</option>
+            <option value="Hadir">Hadir</option>
+            <option value="Tidak Hadir">Tidak Hadir</option>
+            <option value="Masih Ragu">Masih Ragu</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="edit-pesan" class="text-xs font-medium text-espresso/90">Pesan / Ucapan</label>
+          <textarea
+            id="edit-pesan"
+            rows="3"
+            placeholder="Kosongkan kehadiran & pesan jika ingin mereset RSVP tamu"
+            class="w-full px-4 py-2.5 rounded-xl bg-sand/25 border border-espresso/20 text-sm text-espresso placeholder:text-espresso/40 focus:outline-none focus:border-espresso transition resize-none"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-2">
+          <button
+            type="button"
+            onclick="closeEditModal()"
+            class="w-full py-2.5 px-4 rounded-full text-xs font-medium tracking-wider uppercase bg-sand/40 hover:bg-sand/70 text-espresso border border-espresso/20 transition cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            id="btn-save-edit"
+            class="w-full py-2.5 px-4 rounded-full text-xs font-medium tracking-wider uppercase bg-espresso hover:bg-espresso/90 text-cream transition cursor-pointer disabled:opacity-50"
+          >
+            Simpan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CUSTOM CONFIRM MODAL (PENGGANTI CONFIRM() BROWSER) -->
+  <div
+    id="admin-confirm-modal"
+    class="hidden fixed inset-0 bg-espresso/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-50"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="bg-cream w-full max-w-xs rounded-3xl border border-espresso/20 p-6 shadow-2xl text-center flex flex-col gap-3">
+      <h4 id="confirm-modal-title" class="font-serif italic text-xl font-semibold text-espresso">
+        Konfirmasi
+      </h4>
+      <p id="confirm-modal-desc" class="text-xs leading-relaxed text-espresso/80"></p>
+      <div class="grid grid-cols-2 gap-2.5 mt-2">
+        <button
+          type="button"
+          id="btn-admin-confirm-cancel"
+          class="py-2.5 px-4 rounded-full text-xs font-medium uppercase tracking-wider bg-sand/40 hover:bg-sand/60 text-espresso border border-espresso/15 transition cursor-pointer"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          id="btn-admin-confirm-yes"
+          class="py-2.5 px-4 rounded-full text-xs font-medium uppercase tracking-wider bg-espresso hover:bg-espresso/90 text-cream transition cursor-pointer"
+        >
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM TOAST NOTIFICATION (PENGGANTI ALERT() BROWSER) -->
+  <div
+    id="toast"
+    class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 max-w-[90vw] px-5 py-3 rounded-full bg-espresso text-cream text-xs font-medium tracking-wide shadow-xl z-50 text-center transition-all duration-300"
+  ></div>
+
+  <script>
+    // 1. GANTI DENGAN PROJECT URL & ANON PUBLIC KEY DARI SUPABASE
+    const SUPABASE_URL = 'https://byutcfbswknlibeijoeo.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ5dXRjZmJzd2tubGliZWlqb2VvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MDMyMDQsImV4cCI6MjExMjI3OTIwNH0.YRkg-jQL8Rm8COj95_0z2osrwK7Yo7uyjx73pLr-or0';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // 2. DOMAIN UNDANGAN UTAMA KAMU
+    const DOMAIN_UNDANGAN = 'https://walimatulursy-sasa.my.id';
+
+    // 3. TEMPLATE WA DEFAULT (SUDAH DIRAPIKAN)
+    const DEFAULT_TEMPLATE = `بِسْــــــــــــــمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْـــــمِ
+
+_Assalamu'alaikum Warahmatullahi Wabarakatuh_
+
+Kepada Yth.
+*{nama}*
+
+Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i, teman sekaligus sahabat, untuk menghadiri acara pernikahan kami:
+
+*Muhammad Sami Ramadhan*
+&
+*Salwa Imaniah Ramadhan*
+
+Info lengkap acara & konfirmasi kehadiran (RSVP):
+{link}
+
+Merupakan suatu kehormatan dan kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan hadir serta memberikan doa restu. Mohon maaf perihal undangan hanya dibagikan melalui pesan ini.
+
+Terima kasih banyak atas perhatiannya.
+
+_Wassalamu'alaikum Warahmatullahi Wabarakatuh_`;
+
+    let adminPin = sessionStorage.getItem('rsvp_admin_pin') || '';
+    let allGuests = [];
+    let currentFilteredGuests = [];
+    let toastTimer = null;
+
+    document.getElementById('display-domain').textContent = `${DOMAIN_UNDANGAN}?id=...`;
+    const templateBox = document.getElementById('wa-template');
+
+    if (window.innerWidth < 640) {
+      document.querySelector('details').removeAttribute('open');
+    }
+
+    // CUSTOM TOAST NOTIFICATION
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden', 'bg-espresso', 'bg-red-900');
+      toast.classList.add(isError ? 'bg-red-900' : 'bg-espresso');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // CUSTOM CONFIRM DIALOG
+    function showConfirmDialog(title, desc, yesText = 'Ya, Lanjutkan') {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('admin-confirm-modal');
+        const btnYes = document.getElementById('btn-admin-confirm-yes');
+        const btnCancel = document.getElementById('btn-admin-confirm-cancel');
+
+        document.getElementById('confirm-modal-title').textContent = title;
+        document.getElementById('confirm-modal-desc').textContent = desc;
+        btnYes.textContent = yesText;
+
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          document.body.classList.remove('overflow-hidden');
+          btnYes.removeEventListener('click', onYes);
+          btnCancel.removeEventListener('click', onCancel);
+          modal.removeEventListener('click', onBackdrop);
+          resolve(result);
+        };
+
+        const onYes = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
+
+        btnYes.addEventListener('click', onYes);
+        btnCancel.addEventListener('click', onCancel);
+        modal.addEventListener('click', onBackdrop);
+      });
+    }
+
+    // MUAT & SIMPAN TEMPLATE WA DARI SUPABASE
+    async function loadTemplateFromDB() {
+      const { data, error } = await db
+        .from('rsvp_settings')
+        .select('value')
+        .eq('key', 'wa_template')
+        .maybeSingle();
+
+      templateBox.value = (!error && data?.value) ? data.value : DEFAULT_TEMPLATE;
+    }
+
+    async function saveTemplateToDB() {
+      const btn = document.getElementById('btn-save-template');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const { data, error } = await db.rpc('admin_save_setting', {
+        p_pin: adminPin,
+        p_key: 'wa_template',
+        p_value: templateBox.value
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Simpan Template';
+
+      if (error || data?.status !== 'success') {
+        showToast(data?.message || error?.message || 'Gagal menyimpan template.', true);
+      } else {
+        showToast(data.message);
+      }
+    }
+
+    async function resetTemplate() {
+      const ok = await showConfirmDialog(
+        'Reset Template WA?',
+        'Template pesan akan dikembalikan ke teks bawaan dan langsung disimpan ke database.',
+        'Ya, Reset'
+      );
+      if (!ok) return;
+      templateBox.value = DEFAULT_TEMPLATE;
+      await saveTemplateToDB();
+    }
+
+    // AUTH & DASHBOARD
+    if (adminPin) showDashboard();
+
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      adminPin = document.getElementById('pin-input').value.trim();
+      sessionStorage.setItem('rsvp_admin_pin', adminPin);
+      showDashboard();
+    });
+
+    function logout() {
+      sessionStorage.removeItem('rsvp_admin_pin');
+      location.reload();
+    }
+
+    function showDashboard() {
+      document.getElementById('login-box').classList.add('hidden');
+      document.getElementById('admin-panel').classList.remove('hidden');
+      loadTemplateFromDB();
+      loadGuests();
+    }
+
+    function updateStats() {
+      const activeGuests = allGuests.filter(g => g.status !== 'hidden');
+      document.getElementById('stat-total').textContent = activeGuests.length;
+      document.getElementById('stat-hadir').textContent = activeGuests.filter(g => g.kehadiran === 'Hadir').length;
+      document.getElementById('stat-tidak').textContent = activeGuests.filter(g => g.kehadiran === 'Tidak Hadir').length;
+      document.getElementById('stat-belum').textContent = activeGuests.filter(g => !g.kehadiran).length;
+    }
+
+    async function loadGuests() {
+      const loading = document.getElementById('table-loading');
+      const container = document.getElementById('guest-cards-container');
+      const emptyState = document.getElementById('empty-state');
+
+      loading.classList.remove('hidden');
+      container.classList.add('hidden');
+      emptyState.classList.add('hidden');
+
+      const { data, error } = await db.rpc('admin_list_guests', { p_pin: adminPin });
+
+      if (error || data?.status === 'error') {
+        showToast(data?.message || 'Gagal terhubung ke Supabase.', true);
+        if (data?.status === 'error') {
+          setTimeout(() => logout(), 1200);
+        }
+        return;
+      }
+
+      allGuests = data.data || [];
+      loading.classList.add('hidden');
+      container.classList.remove('hidden');
+      updateStats();
+      renderCards();
+    }
+
+    function formatWaktuWIB(isoStr, isEdited = false) {
+      if (!isoStr) return '';
+      const parsedDate = new Date(isoStr);
+      if (isNaN(parsedDate)) return '';
+      return parsedDate.toLocaleString('id-ID', {
+        timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      }) + ' WIB' + (isEdited ? ' (diedit)' : '');
+    }
+
+    function renderCards() {
+      const keyword = document.getElementById('search-input').value.toLowerCase();
+      const statusFilter = document.getElementById('filter-status').value;
+      const hadirFilter = document.getElementById('filter-kehadiran').value;
+      const container = document.getElementById('guest-cards-container');
+      const emptyState = document.getElementById('empty-state');
+
+      currentFilteredGuests = allGuests.filter(g => {
+        const matchStatus = (statusFilter === 'all') || (g.status === statusFilter);
+        const matchText = g.nama_tamu.toLowerCase().includes(keyword) || g.id.toLowerCase().includes(keyword);
+        let matchHadir = true;
+        if (hadirFilter === 'belum') matchHadir = !g.kehadiran;
+        else if (hadirFilter !== 'all') matchHadir = g.kehadiran === hadirFilter;
+        return matchStatus && matchText && matchHadir;
+      });
+
+      document.getElementById('count-tamu').textContent = currentFilteredGuests.length;
+
+      if (currentFilteredGuests.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      container.innerHTML = currentFilteredGuests.map(g => {
+        const isHidden = g.status === 'hidden';
+        let hadirBadge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-espresso/10 text-espresso/70">Belum isi</span>';
+        if (g.kehadiran === 'Hadir') {
+          hadirBadge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-espresso text-cream">Hadir</span>';
+        } else if (g.kehadiran) {
+          hadirBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-medium bg-espresso/20 text-espresso">${escapeHtml(g.kehadiran)}</span>`;
+        }
+
+        const statusBadge = isHidden
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-espresso/15 text-espresso/70">Hidden</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-cream text-espresso border border-espresso/15">Aktif</span>';
+
+        const waktuText = formatWaktuWIB(g.waktu_submit, g.is_edited);
+
+        return `
+          <div class="rounded-3xl bg-sand/30 border border-espresso/15 p-5 flex flex-col justify-between transition ${isHidden ? 'opacity-60' : ''}">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="font-serif font-semibold text-xl text-espresso leading-snug">${escapeHtml(g.nama_tamu)}</h3>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <span class="font-mono text-[11px] bg-cream/85 border border-espresso/15 text-espresso/80 px-2 py-0.5 rounded-md">ID: ${escapeHtml(g.id)}</span>
+                    ${statusBadge}
+                  </div>
+                </div>
+                <div class="shrink-0">${hadirBadge}</div>
+              </div>
+
+              <div class="mt-3.5 p-3.5 rounded-2xl bg-cream/75 border border-espresso/10 text-xs text-espresso/90">
+                ${g.pesan
+                  ? `<p class="whitespace-pre-line break-words leading-relaxed">${escapeHtml(g.pesan)}</p>`
+                  : `<p class="text-espresso/45 italic">Belum menulis ucapan & konfirmasi.</p>`}
+                ${waktuText ? `<span class="block text-[10px] text-espresso/55 mt-2">${waktuText}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-espresso/10 flex flex-col gap-2">
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="copyLinkOnly('${g.id}')"
+                  class="py-2 px-3 rounded-full text-[11px] font-medium tracking-wider uppercase bg-cream/85 hover:bg-cream text-espresso border border-espresso/20 transition cursor-pointer">
+                  Copy Link
+                </button>
+                <button type="button" onclick="copyTextMessage('${g.id}')"
+                  class="py-2 px-3 rounded-full text-[11px] font-medium tracking-wider uppercase bg-espresso hover:bg-espresso/90 text-cream transition cursor-pointer">
+                  Copy Teks WA
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="openEditModal('${g.id}')"
+                  class="py-1.5 px-3 rounded-full text-[11px] font-medium tracking-wider uppercase bg-sand/50 hover:bg-sand/80 text-espresso transition cursor-pointer">
+                  Edit
+                </button>
+                <button type="button" onclick="toggleHide('${g.id}')"
+                  class="py-1.5 px-3 rounded-full text-[11px] font-medium tracking-wider uppercase transition cursor-pointer ${isHidden ? 'bg-espresso text-cream hover:bg-espresso/90' : 'bg-espresso/10 text-espresso hover:bg-espresso/20'}">
+                  ${isHidden ? 'Unhide' : 'Hide'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // EXPORT EXCEL (.CSV)
+    function exportToExcel() {
+      if (currentFilteredGuests.length === 0) {
+        showToast('Tidak ada data tamu untuk diekspor.', true);
+        return;
+      }
+
+      const cleanDomain = DOMAIN_UNDANGAN.replace(/\/+$/, '');
+      const headers = ['No', 'ID', 'Nama Tamu', 'Kehadiran', 'Ucapan & Doa', 'Waktu Submit', 'Status', 'Link Undangan'];
+
+      const escapeCsvCell = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+      const rows = currentFilteredGuests.map((g, index) => [
+        index + 1,
+        g.id,
+        g.nama_tamu,
+        g.kehadiran || 'Belum Isi',
+        g.pesan || '',
+        formatWaktuWIB(g.waktu_submit, g.is_edited),
+        g.status,
+        `${cleanDomain}?id=${g.id}`
+      ]);
+
+      const csvContent = '\uFEFF' + [
+        headers.map(escapeCsvCell).join(';'),
+        ...rows.map(row => row.map(escapeCsvCell).join(';'))
+      ].join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const today = new Date().toISOString().slice(0, 10);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `RSVP-Sami-Salwa-${today}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`${currentFilteredGuests.length} data tamu berhasil diunduh!`);
+    }
+
+    // TAMBAH TAMU BARU
+    document.getElementById('create-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-create');
+      const namaInput = document.getElementById('new-nama');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const { data, error } = await db.rpc('admin_create_guest', {
+        p_pin: adminPin,
+        p_nama: namaInput.value.trim()
+      });
+
+      btn.disabled = false;
+      btn.textContent = '+ Tambah & Generate ID';
+
+      if (error || data?.status !== 'success') {
+        showToast(data?.message || 'Gagal menambah tamu.', true);
+      } else {
+        showToast(`Tamu ditambahkan (ID: ${data.data.id})`);
+        namaInput.value = '';
+        loadGuests();
+      }
+    });
+
+    // EDIT TAMU
+    function openEditModal(id) {
+      const guest = allGuests.find(g => g.id === id);
+      if (!guest) return;
+      document.getElementById('edit-id').value = guest.id;
+      document.getElementById('edit-id-label').textContent = guest.id;
+      document.getElementById('edit-nama').value = guest.nama_tamu;
+      document.getElementById('edit-kehadiran').value = guest.kehadiran || '';
+      document.getElementById('edit-pesan').value = guest.pesan || '';
+      document.getElementById('edit-modal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    document.getElementById('edit-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'edit-modal') closeEditModal();
+    });
+
+    document.getElementById('edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-save-edit');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const { data, error } = await db.rpc('admin_update_guest', {
+        p_pin: adminPin,
+        p_id: document.getElementById('edit-id').value,
+        p_nama: document.getElementById('edit-nama').value.trim(),
+        p_kehadiran: document.getElementById('edit-kehadiran').value,
+        p_pesan: document.getElementById('edit-pesan').value.trim()
+      });
+
+      btn.disabled = false;
+      btn.textContent = 'Simpan';
+
+      if (error || data?.status !== 'success') {
+        showToast(data?.message || 'Gagal memperbarui data.', true);
+      } else {
+        showToast('Data tamu diperbarui!');
+        closeEditModal();
+        loadGuests();
+      }
+    });
+
+    // HIDE / UNHIDE TAMU
+    async function toggleHide(id) {
+      const guest = allGuests.find(g => g.id === id);
+      const isHidden = guest.status === 'hidden';
+      const ok = await showConfirmDialog(
+        isHidden ? 'Aktifkan Kembali Tamu?' : 'Sembunyikan Tamu?',
+        `Yakin ingin ${isHidden ? 'mengaktifkan kembali' : 'menyembunyikan'} "${guest.nama_tamu}" dari undangan?`,
+        isHidden ? 'Ya, Aktifkan' : 'Ya, Sembunyikan'
+      );
+      if (!ok) return;
+
+      const { data, error } = await db.rpc('admin_toggle_hide', { p_pin: adminPin, p_id: id });
+      if (error || data?.status !== 'success') {
+        showToast(data?.message || 'Gagal mengubah status tamu.', true);
+      } else {
+        showToast(data.message);
+        loadGuests();
+      }
+    }
+
+    function copyLinkOnly(id) {
+      const url = `${DOMAIN_UNDANGAN.replace(/\/+$/, '')}?id=${id}`;
+      navigator.clipboard.writeText(url);
+      showToast(`Link disalin: ${url}`);
+    }
+
+    function copyTextMessage(id) {
+      const guest = allGuests.find(g => g.id === id);
+      if (!guest) return;
+      const url = `${DOMAIN_UNDANGAN.replace(/\/+$/, '')}?id=${guest.id}`;
+      const finalMessage = templateBox.value
+        .replace(/\{nama\}/g, guest.nama_tamu)
+        .replace(/\{link\}/g, url);
+      navigator.clipboard.writeText(finalMessage);
+      showToast(`Teks WA untuk "${guest.nama_tamu}" disalin!`);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
