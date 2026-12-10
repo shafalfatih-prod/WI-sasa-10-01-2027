@@ -225,7 +225,7 @@
   async function checkGuestId() {
     if (!guestId) {
       loadingEl.classList.add('hidden');
-      invalidReasonEl.textContent = 'Tautan undangan tidak menyertakan kode ID tamu.';
+      invalidReasonEl.textContent = 'Semoga Allah Subhanahu Wa Ta’ala senantiasa melimpahkan keberkahan, kebahagiaan, serta menyatukan kami dalam keluarga yang sakinah, mawaddah, warahmah. Terima kasih atas doa dan perhatian Bapak/Ibu/Saudara/i.';
       invalidEl.classList.remove('hidden');
       return;
     }
