@@ -127,7 +127,7 @@
     return `
       <div class="p-4 rounded-2xl bg-sand/25 border border-espresso/10 flex flex-col gap-1.5">
         <div class="flex items-center justify-between gap-2">
-          <h4 class="font-serif font-semibold text-base text-espresso leading-snug">
+          <h4 class="font-serif font-semibold text-base text-espresso leading-snug capitalize ">
             ${escapeHTML(item.nama_tamu)}
           </h4>
           <span class="text-[10px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap ${badgeClass}">
@@ -223,6 +223,7 @@
 
   // 1. Cek ID Tamu
   async function checkGuestId() {
+    const coverGuestNameEl = document.getElementById('cover-nama-tamu');
     if (!guestId) {
       loadingEl.classList.add('hidden');
       invalidReasonEl.textContent = 'Semoga Allah Subhanahu Wa Ta’ala senantiasa melimpahkan keberkahan, kebahagiaan, serta menyatukan kami dalam keluarga yang sakinah, mawaddah, warahmah. Terima kasih atas doa dan perhatian Bapak/Ibu/Saudara/i.';
@@ -245,6 +246,9 @@
     }
 
     currentGuestData = data;
+    if (coverGuestNameEl && data.nama_tamu) {
+      coverGuestNameEl.textContent = data.nama_tamu;
+    }
     const sudahKirim = Boolean(data.pesan || data.kehadiran);
 
     if (sudahKirim) {
